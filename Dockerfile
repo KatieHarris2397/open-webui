@@ -24,7 +24,15 @@ ARG UID=0
 ARG GID=0
 
 ######## WebUI frontend ########
-FROM --platform=$BUILDPLATFORM node:22-alpine3.20 AS build
+FROM --platform=$BUILDPLATFORM mirror.gcr.io/library/node:22-alpine3.20 AS build
+# build-time env seeded from .env.example
+ENV ANONYMIZED_TELEMETRY=false
+ENV CORS_ALLOW_ORIGIN=*
+ENV DO_NOT_TRACK=true
+ENV ENABLE_MEMORY_SYSTEM_CONTEXT=true
+ENV FORWARDED_ALLOW_IPS=*
+ENV OPENAI_API_BASE_URL=nexlayer-placeholder
+ENV SCARF_NO_ANALYTICS=true
 ARG BUILD_HASH
 
 # Set Node.js options (heap limit Allocation failed - JavaScript heap out of memory)
@@ -43,7 +51,7 @@ ENV APP_BUILD_HASH=${BUILD_HASH}
 RUN npm run build
 
 ######## WebUI backend ########
-FROM python:3.11-slim-bookworm AS base
+FROM mirror.gcr.io/library/python:3.11-slim-bookworm AS base
 
 # Use args
 ARG USE_CUDA
@@ -143,7 +151,7 @@ RUN set -e; \
     if [ "$USE_CUDA" = "true" ]; then \
     # If you use CUDA the whisper and embedding model will be downloaded on first use
     # fix: pin torch<=2.9.1 - torch 2.10.0 aarch64 wheels cause SIGILL on ARM devices (RPi 4 Cortex-A72) #21349
-    pip3 install 'torch<=2.9.1' torchvision torchaudio --index-url https://download.pytorch.org/whl/$USE_CUDA_DOCKER_VER --no-cache-dir; \
+    RUN pip3 install 'torch<=2.9.1' torchvision torchaudio --index-url https://download.pytorch.org/whl/$USE_CUDA_DOCKER_VER --no-cache-dir; \
     uv pip install --system -r requirements.txt --no-cache-dir; \
     python -c "import os; from sentence_transformers import SentenceTransformer; SentenceTransformer(os.environ['RAG_EMBEDDING_MODEL'], device='cpu')"; \
     python -c "import os; from sentence_transformers import SentenceTransformer; SentenceTransformer(os.environ.get('AUXILIARY_EMBEDDING_MODEL', 'TaylorAI/bge-micro-v2'), device='cpu')"; \

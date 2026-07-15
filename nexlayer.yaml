@@ -1,0 +1,25 @@
+application:
+  name: open-webui
+  pods:
+    - name: app
+      image: "registry.nexlayer.io/user_01kna6j8vrcfj9q0wjtq5qsq3n/open-webui:19f66a02531"
+      path: /
+      servicePorts:
+        - 8080
+      vars:
+        NODE_ENV: "production"
+        PORT: "8080"
+        HOSTNAME: "0.0.0.0"
+        OLLAMA_BASE_URL: "http://ollama.pod:11434"
+        WEBUI_SECRET_KEY: "${WEBUI_SECRET_KEY}"
+        OPENAI_API_KEY: "${OPENAI_API_KEY}"
+        REDIS_URL: "redis://redis.pod:6379"
+      volumes:
+        - name: open-webui-webui-data
+          size: 10Gi
+          mountPath: /app/backend/data
+    - name: redis
+      image: mirror.gcr.io/library/redis:7-alpine
+      servicePorts:
+        - 6379
+      vars: {}
